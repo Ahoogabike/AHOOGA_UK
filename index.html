@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ahooga — Matt Cooke Reservations</title>
+<style>
+:root{
+  --paper:#f7f4ec;--paper-2:#efe9dc;--card:#fff;--line:#e4ddcd;--line-soft:#eee8da;
+  --ink:#1d1c16;--text2:#6b6557;--text3:#9a9384;--gold:#c9991f;--pink:#ea1d5e;
+  --blue:#2b7fd6;--green:#2e8c3c;--red:#c01650;--radius:14px;--radius-sm:9px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Archivo',system-ui,-apple-system,Segoe UI,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+.mono{font-family:'Space Mono',ui-monospace,monospace}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;height:60px;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:-.5px;font-size:17px}
+.logo .b{color:var(--pink)}
+.logo .tag{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);border-left:1px solid var(--line);padding-left:10px}
+.hdr-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 18px 120px}
+.btn{padding:9px 15px;border:0;border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(100deg,var(--pink),var(--gold) 150%);box-shadow:0 4px 14px rgba(234,29,94,.18);white-space:nowrap}
+.btn:hover{filter:brightness(1.05)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none;font-weight:700}
+.btn.blue{background:var(--blue);box-shadow:0 4px 14px rgba(43,127,214,.18)}
+.btn.green{background:var(--green);box-shadow:0 4px 14px rgba(46,140,60,.18)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.danger{background:#fff;color:var(--red);border:1px solid rgba(192,22,80,.4);box-shadow:none}
+h2{font-size:16px;margin:26px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .count{font-size:12px;font-weight:700;color:var(--text3)}
+.muted{color:var(--text3)}
+.note{font-size:12.5px;color:var(--text2);margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px}
+.card.sel{outline:2px solid var(--blue);outline-offset:1px}
+.card.inpallet{opacity:.75}
+.res{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.res .chk{width:18px;height:18px;accent-color:var(--blue);margin-top:3px;flex:0 0 auto}
+.res .main{flex:1;min-width:200px}
+.res .title{font-weight:800;font-size:14px}
+.res .sub{font-size:12.5px;color:var(--text2);margin-top:3px}
+.res .right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.badge{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.badge.pallet{color:#1c5aa0;background:rgba(43,127,214,.12)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:1px solid rgba(0,0,0,.15)}
+.qtychip{font-weight:800;font-size:12px;background:var(--paper-2);border:1px solid var(--line);padding:2px 9px;border-radius:20px}
+.meta{font-size:11.5px;color:var(--text3);margin-top:6px;display:flex;gap:14px;flex-wrap:wrap}
+.meta b{color:var(--ink);font-weight:700}
+.empty{text-align:center;color:var(--text3);padding:34px;font-size:13px;border:1px dashed var(--line);border-radius:var(--radius)}
+table.stk{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+table.stk th{text-align:left;color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.08em;padding:8px 10px;border-bottom:1px solid var(--line)}
+table.stk td{padding:8px 10px;border-bottom:1px solid var(--line-soft)}
+table.stk td.num{text-align:right;font-weight:800;font-family:'Space Mono',monospace}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--pink);border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+.alert{padding:10px 13px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:12px}
+.alert.ok{background:rgba(46,140,60,.1);color:var(--green);border:1px solid rgba(46,140,60,.3)}
+.alert.warn{background:rgba(201,153,31,.12);color:#8a6a12;border:1px solid rgba(201,153,31,.35)}
+.alert.err{background:rgba(234,29,94,.08);color:var(--red);border:1px solid rgba(234,29,94,.3)}
+.pcard{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;background:var(--card)}
+.pcard ul{margin:8px 0 0 18px;font-size:13px;color:var(--text2)}
+/* stock sub-tabs + matrix */
+.subtabs{display:flex;gap:6px;margin:2px 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.subtab{padding:8px 13px;border:0;background:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.subtab.active{color:var(--ink);border-bottom-color:var(--pink)}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.kpi{flex:1;min-width:140px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.kpi .v{font-size:24px;font-weight:900;line-height:1}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-top:4px}
+.mtx{margin-bottom:16px}
+.mtx .fam{font-weight:800;font-size:13px;padding:7px 11px;background:var(--paper-2);border:1px solid var(--line);border-bottom:none;border-radius:var(--radius-sm) var(--radius-sm) 0 0}
+.mtx .fam span{font-weight:400;color:var(--text3);font-size:12px}
+.mtx table{width:100%;border-collapse:collapse;border:1px solid var(--line);background:var(--card)}
+.mtx th{padding:6px 8px;font-size:11px;text-align:center;color:var(--text3);font-weight:700;background:var(--paper-2)}
+.mtx th:first-child{text-align:left}
+.mtx td{padding:7px 8px;text-align:center;border-top:1px solid var(--line-soft)}
+.mtx td:first-child{text-align:left;font-size:12px;color:var(--text2);white-space:nowrap}
+.mtx td.has{font-weight:800;color:var(--blue);font-size:15px}
+.mtx td.zero{color:var(--text3)}
+/* selection bar */
+.selbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.1);padding:12px 18px;display:none;align-items:center;gap:12px;flex-wrap:wrap;z-index:45}
+.selbar.show{display:flex}
+.selbar .cnt{font-weight:900;font-size:15px}
+.selbar .cnt.full{color:var(--green)}
+.selbar input[type=text]{padding:8px 11px;border:1px solid var(--line);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;flex:1;min-width:160px}
+/* modal */
+.backdrop{position:fixed;inset:0;background:rgba(29,28,22,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.backdrop.open{display:flex}
+.modal{background:var(--card);border-radius:var(--radius);max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal h3{font-size:17px;margin-bottom:14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:var(--radius-sm);font-size:14px;font-family:inherit;background:#fff;outline:none}
+.field input:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(43,127,214,.14)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+/* gate */
+#gate{position:fixed;inset:0;background:var(--paper);display:flex;align-items:center;justify-content:center;z-index:80;padding:18px}
+#gate .box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px;max-width:380px;width:100%;text-align:center}
+#gate h1{font-size:20px;margin-bottom:6px}
+#gate p{font-size:13px;color:var(--text2);margin-bottom:16px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}.res .right{align-items:flex-start}}
+</style>
+</head>
+<body>
+
+<!-- PASSWORD GATE -->
+<div id="gate">
+  <div class="box">
+    <div class="logo" style="justify-content:center;margin-bottom:14px">AH<span class="b">OO</span>GA</div>
+    <h1 id="gate-title">Loading…</h1>
+    <p id="gate-msg">Checking access…</p>
+    <div id="gate-form" style="display:none">
+      <div class="field"><input type="password" id="gate-pw" placeholder="Password" onkeydown="if(event.key==='Enter')gateSubmit()"/></div>
+      <div class="field" id="gate-pw2-wrap" style="display:none"><input type="password" id="gate-pw2" placeholder="Repeat password" onkeydown="if(event.key==='Enter')gateSubmit()"/></div>
+      <button class="btn" style="width:100%" id="gate-btn" onclick="gateSubmit()">Enter</button>
+      <div id="gate-err" style="color:var(--red);font-size:12.5px;margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<header style="display:none" id="app-header">
+  <div class="logo">AH<span class="b">OO</span>GA <span class="tag">Matt Cooke · Reservations</span></div>
+  <div class="hdr-actions">
+    <span id="updated" class="muted" style="font-size:11.5px"></span>
+    <button class="btn blue sm" onclick="refresh()">↻ Refresh</button>
+    <button class="btn ghost sm" onclick="openChangePw()">Change password</button>
+    <button class="btn ghost sm" onclick="lock()">Lock</button>
+  </div>
+</header>
+
+<div class="wrap" id="app" style="display:none">
+  <div id="alert"></div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px">
+    <h2 style="margin:0">My reservations <span class="count" id="res-count"></span></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" id="btn-pallet" onclick="startPallet()">📦 Build pallet</button>
+      <button class="btn" onclick="openAdd()">+ Add reservation</button>
+    </div>
+  </div>
+  <div class="note">Add the bikes you need — they appear in the Ahooga MAX Planner automatically. Status, serial and ETA below are live from the planner (read-only). Group 6 bikes into a pallet to request a shipment.</div>
+  <div id="res-list"><div class="empty"><span class="spin"></span> Loading…</div></div>
+
+  <h2>My pallets <span class="count" id="pal-count"></span></h2>
+  <div class="note">A pallet = 6 bikes. When you create one, Massimiliano is notified to raise the sales order. Once the sales order exists, those bikes leave your reservations and the pallet shows “Ordered”.</div>
+  <div id="pal-list"></div>
+
+  <h2>Stock <span class="count" id="stk-count"></span></h2>
+  <div class="note">Live mirror of the MAX Planner warehouse stock (synced from Odoo). <b>Available now</b> = ready for immediate delivery. Reserved bikes are counted but their orders are hidden.</div>
+  <div class="kpis" id="stk-kpis"></div>
+  <div class="subtabs" id="stk-tabs">
+    <button class="subtab active" data-stk="summary" onclick="stkTab('summary')">📊 Summary</button>
+    <button class="subtab" data-stk="available" onclick="stkTab('available')">Available now</button>
+    <button class="subtab" data-stk="transit" onclick="stkTab('transit')">Arriving soon</button>
+  </div>
+  <div id="stk-content"><div class="empty"><span class="spin"></span> Loading…</div></div>
+</div>
+
+<!-- SELECTION BAR (pallet build) -->
+<div class="selbar" id="selbar">
+  <span class="cnt" id="sel-count">0 / 6 bikes</span>
+  <input type="text" id="pallet-note" placeholder="Shipment note (optional), e.g. UK W22"/>
+  <button class="btn green" id="sel-create" onclick="createPallet()" disabled>Create pallet</button>
+  <button class="btn ghost" onclick="cancelPalletMode()">Cancel</button>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="backdrop" id="modal-res" onclick="if(event.target===this)closeModal('modal-res')">
+  <div class="modal">
+    <h3 id="res-modal-title">Add reservation</h3>
+    <input type="hidden" id="r-id"/>
+    <div class="field"><label>Customer</label><input type="text" id="r-customer" value="Matt Cooke Components"/></div>
+    <div class="grid2">
+      <div class="field"><label>Bike type</label><select id="r-type"><option value="amax">A-MAX</option><option value="emax">E-MAX</option></select></div>
+      <div class="field"><label>Transmission</label><select id="r-trans"><option value="alfine">Alfine</option><option value="derailleur">Derailleur</option></select></div>
+      <div class="field"><label>Colour</label><select id="r-color"><option value="yellow">Bumblebee Yellow</option><option value="black">Cosmic Black</option><option value="red">Ruby Red</option><option value="custom">Custom colour</option></select></div>
+      <div class="field"><label>Rack</label><select id="r-rack"><option value="rack">With rack</option><option value="no rack">Without rack</option></select></div>
+      <div class="field"><label>Quantity</label><input type="number" id="r-qty" min="1" value="1"/></div>
+      <div class="field"><label>Needed by</label><input type="date" id="r-deadline"/></div>
+    </div>
+    <div class="field"><label>Description / SKU (optional)</label><input type="text" id="r-sku" placeholder="leave blank to auto-build from the options above"/></div>
+    <div class="field"><label>Notes (optional)</label><input type="text" id="r-notes" placeholder="e.g. customer name"/></div>
+    <div class="modal-foot">
+      <button class="btn ghost" onclick="closeModal('modal-res')">Cancel</button>
+      <button class="btn" id="r-save" onclick="saveRes()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL -->
+<div class="backdrop" id="modal-pw" onclick="if(event.target===this)closeModal('modal-pw')">
+  <div class="modal" style="max-width:380px">
+    <h3>Change password</h3>
+    <div class="field"><label>Current password</label><input type="password" id="cp-old"/></div>
+    <div class="field"><label>New password</label><input type="password" id="cp-new"/></div>
+    <div class="field"><label>Repeat new password</label><input type="password" id="cp-new2"/></div>
+    <div id="cp-err" style="color:var(--red);font-size:12.5px;margin-bottom:8px"></div>
+    <div class="modal-foot">
+      <button class="btn ghost" onclick="closeModal('modal-pw')">Cancel</button>
+      <button class="btn" onclick="doChangePw()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Matt Cooke reservations — standalone front-end.
+ * Shares Cloudflare KV with the MAX Planner via the planner-proxy worker:
+ *   shared_manual        -> manual reservations (two-way; planner merges them in)
+ *   shared_pallets       -> 6-bike shipment pallets (planner reads + auto-retires)
+ *   shared_stock_mirror  -> read-only stock snapshot published by the planner
+ *   matt_page_auth       -> {hash} of Matt's own page password (not Odoo) */
+const CF_WORKER = 'https://ahooga-planner-proxy.massimiliano-d74.workers.dev';
+const MANUAL_KEY = 'shared_manual';
+const PALLET_KEY = 'shared_pallets';
+const MIRROR_KEY = 'shared_stock_mirror';
+const AUTH_KEY   = 'matt_page_auth';
+const NOTIFY_EMAIL = 'massimiliano@ahooga.bike';
+const PALLET_SIZE = 6;
+
+const TYPE_LABEL  = {amax:'A-MAX', emax:'E-MAX'};
+const TRANS_LABEL = {alfine:'Alfine', derailleur:'Derailleur'};
+const COLOR_LABEL = {yellow:'Bumblebee Yellow', black:'Cosmic Black', red:'Ruby Red', custom:'Custom colour'};
+const COLOR_HEX   = {yellow:'#f5c842', black:'#2a2a2a', red:'#c0392b', custom:'#7f77dd'};
+const STATUS = {
+  queued:       ['Queued',              '#8a6a12','rgba(201,153,31,.16)'],
+  inprod:       ['In production',       '#2b7fd6','rgba(43,127,214,.12)'],
+  stock_match:  ['Matched to stock',    '#2e8c3c','rgba(46,140,60,.14)'],
+  transit_match:['Matched (incoming)',  '#2e8c3c','rgba(46,140,60,.14)'],
+  shipped:      ['Shipped',             '#555',   'rgba(0,0,0,.08)'],
+  hold:         ['On hold',             '#c01650','rgba(234,29,94,.1)']
+};
+const EDITABLE = new Set(['queued','hold']);
+
+let MANUAL = [], PALLETS = [], MIRROR = {stock:[]};
+let SELECTING = false, SELECTED = new Set();
+
+/* helpers */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function alert_(msg,type){ $('alert').innerHTML=`<div class="alert ${type}">${esc(msg)}</div>`; if(type==='ok') setTimeout(()=>{if($('alert'))$('alert').innerHTML='';},6000); window.scrollTo({top:0,behavior:'smooth'}); }
+function fmtDate(d){ if(!d) return '—'; const x=new Date(d); return isNaN(x)?'—':x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+function colorDot(c){ return `<span class="dot" style="background:${COLOR_HEX[c]||'#aaa'}"></span>`; }
+function bikeLabel(o){ return `${TYPE_LABEL[o.bikeType]||o.bikeType||''} ${TRANS_LABEL[o.transmission]||o.transmission||''} · ${COLOR_LABEL[o.color]||o.color||''}${o.rack==='no rack'?' (no rack)':' + rack'}`; }
+async function sha(s){
+  if(window.crypto && crypto.subtle){
+    const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  let h=0; for(let i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))>>>0; } return 'fallback'+h;
+}
+
+/* KV */
+async function kvGet(key){ try{ const r=await fetch(`${CF_WORKER}/store/${encodeURIComponent(key)}`); const t=await r.text(); return (t==='null'||t==='')?null:JSON.parse(t); }catch(e){ return null; } }
+async function kvSet(key,val){ try{ const r=await fetch(`${CF_WORKER}/store/${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(val)}); return r.ok; }catch(e){ return false; } }
+
+/* ── PASSWORD GATE ── */
+let _gateMode='login';
+async function initGate(){
+  const auth=await kvGet(AUTH_KEY);
+  if(sessionStorage.getItem('matt_unlocked')==='1'){ openApp(); return; }
+  if(!auth || !auth.hash){
+    _gateMode='setup';
+    $('gate-title').textContent='Set your password';
+    $('gate-msg').textContent='First time here — choose a password for this page (separate from Odoo).';
+    $('gate-pw2-wrap').style.display='block';
+    $('gate-btn').textContent='Create & enter';
+  } else {
+    _gateMode='login';
+    $('gate-title').textContent='Matt Cooke · Reservations';
+    $('gate-msg').textContent='Enter your page password.';
+    $('gate-pw2-wrap').style.display='none';
+    $('gate-btn').textContent='Enter';
+  }
+  $('gate-form').style.display='block';
+  $('gate-pw').focus();
+}
+async function gateSubmit(){
+  const pw=$('gate-pw').value; $('gate-err').textContent='';
+  if(!pw){ $('gate-err').textContent='Enter a password.'; return; }
+  if(_gateMode==='setup'){
+    const pw2=$('gate-pw2').value;
+    if(pw.length<4){ $('gate-err').textContent='Use at least 4 characters.'; return; }
+    if(pw!==pw2){ $('gate-err').textContent='Passwords do not match.'; return; }
+    const ok=await kvSet(AUTH_KEY,{hash:await sha(pw), created:new Date().toISOString()});
+    if(!ok){ $('gate-err').textContent='Could not save the password (network). Try again.'; return; }
+    sessionStorage.setItem('matt_unlocked','1'); openApp(); return;
+  }
+  const auth=await kvGet(AUTH_KEY);
+  if(auth && auth.hash===await sha(pw)){ sessionStorage.setItem('matt_unlocked','1'); openApp(); }
+  else $('gate-err').textContent='Wrong password.';
+}
+function lock(){ sessionStorage.removeItem('matt_unlocked'); location.reload(); }
+function openApp(){ $('gate').style.display='none'; $('app-header').style.display='flex'; $('app').style.display='block'; refresh(); }
+
+/* change password */
+function openChangePw(){ $('cp-old').value='';$('cp-new').value='';$('cp-new2').value='';$('cp-err').textContent=''; $('modal-pw').classList.add('open'); }
+async function doChangePw(){
+  $('cp-err').textContent='';
+  const auth=await kvGet(AUTH_KEY);
+  if(auth && auth.hash && auth.hash!==await sha($('cp-old').value)){ $('cp-err').textContent='Current password is wrong.'; return; }
+  const n=$('cp-new').value;
+  if(n.length<4){ $('cp-err').textContent='Use at least 4 characters.'; return; }
+  if(n!==$('cp-new2').value){ $('cp-err').textContent='New passwords do not match.'; return; }
+  const ok=await kvSet(AUTH_KEY,{hash:await sha(n), created:(auth&&auth.created)||new Date().toISOString(), changed:new Date().toISOString()});
+  if(!ok){ $('cp-err').textContent='Could not save (network).'; return; }
+  closeModal('modal-pw'); alert_('Password changed.','ok');
+}
+
+/* ── DATA ── */
+function isMine(o){ return (o && o.isManual && /matt|cooke/i.test(String(o.customer||''))) || (o && o.source==='matt-page'); }
+function mineOnly(arr){ return (arr||[]).filter(isMine); }
+async function refresh(){
+  $('updated').innerHTML='<span class="spin"></span>';
+  const [man,pal,mir]=await Promise.all([kvGet(MANUAL_KEY), kvGet(PALLET_KEY), kvGet(MIRROR_KEY)]);
+  MANUAL = Array.isArray(man)?man:[];
+  PALLETS = Array.isArray(pal)?pal:[];
+  MIRROR = (mir&&Array.isArray(mir.stock))?mir:{stock:[]};
+  renderRes(); renderPallets(); renderStock();
+  $('updated').textContent = MIRROR.updated?('stock as of '+fmtDate(MIRROR.updated)):'';
+}
+
+/* ── RESERVATIONS ── */
+function renderRes(){
+  const mine=mineOnly(MANUAL).slice().sort((a,b)=>{
+    const r=(x)=>x.status==='shipped'?2:(x.status==='inprod'||x.status==='stock_match'||x.status==='transit_match')?1:0;
+    return r(a)-r(b) || String(a.deadline||'').localeCompare(String(b.deadline||''));
+  });
+  $('res-count').textContent = mine.length?`(${mine.length})`:'';
+  if(!mine.length){ $('res-list').innerHTML='<div class="empty">No reservations yet. Click “+ Add reservation”.</div>'; return; }
+  $('res-list').innerHTML = mine.map(o=>{
+    const st=STATUS[o.status]||['—','#555','rgba(0,0,0,.08)'];
+    const editable=EDITABLE.has(o.status) && !o.palletId;
+    const selectable=SELECTING && EDITABLE.has(o.status) && !o.palletId;
+    const checked=SELECTED.has(o.id)?'checked':'';
+    const id=esc(o.id);
+    return `<div class="card${SELECTED.has(o.id)?' sel':''}${o.palletId?' inpallet':''}"><div class="res">
+      ${selectable?`<input type="checkbox" class="chk" ${checked} onchange="toggleSelect('${id}')">`:''}
+      <div class="main">
+        <div class="title">${esc(o.sku||'(no description)')}</div>
+        <div class="sub">${colorDot(o.color)}${esc(COLOR_LABEL[o.color]||o.color||'')} · ${esc(TYPE_LABEL[o.bikeType]||o.bikeType||'')} · ${esc(TRANS_LABEL[o.transmission]||o.transmission||'')} · ${o.rack==='no rack'?'no rack':'with rack'}</div>
+        <div class="meta">
+          <span>Needed by <b>${fmtDate(o.deadline)}</b></span>
+          ${o.serialEst?`<span>Serial <b>${esc(o.serialEst)}</b></span>`:''}
+          ${o.poRef?`<span>PO <b>${esc(o.poRef)}</b></span>`:''}
+          ${o.predictedDelivery?`<span>ETA <b>${fmtDate(o.predictedDelivery)}</b></span>`:''}
+          ${o.notes?`<span>📝 ${esc(o.notes)}</span>`:''}
+        </div>
+      </div>
+      <div class="right">
+        <span class="badge" style="color:${st[1]};background:${st[2]}">${st[0]}</span>
+        <span class="qtychip">×${Number(o.qty)||1}</span>
+        ${o.palletId?`<span class="badge pallet">📦 In pallet</span>`
+          :editable?`<div style="display:flex;gap:6px;margin-top:4px">
+            <button class="btn ghost sm" onclick="openEdit('${id}')">Edit</button>
+            <button class="btn danger sm" onclick="delRes('${id}')">Delete</button>
+          </div>`:`<span class="muted" style="font-size:11px">locked (in progress)</span>`}
+      </div>
+    </div></div>`;
+  }).join('');
+}
+
+function buildSku(){
+  const typed=$('r-sku').value.trim(); if(typed) return typed;
+  const t=TYPE_LABEL[$('r-type').value], tr=TRANS_LABEL[$('r-trans').value], c=COLOR_LABEL[$('r-color').value];
+  const rk=$('r-rack').value==='rack'?' + rack':' (no rack)';
+  return `${t} ${tr} · ${c}${rk}`;
+}
+function openAdd(){
+  $('res-modal-title').textContent='Add reservation';
+  $('r-id').value=''; $('r-customer').value='Matt Cooke Components';
+  $('r-type').value='amax'; $('r-trans').value='alfine'; $('r-color').value='yellow'; $('r-rack').value='rack';
+  $('r-qty').value='1'; $('r-deadline').value=''; $('r-sku').value=''; $('r-notes').value='';
+  $('modal-res').classList.add('open');
+}
+function openEdit(id){
+  const o=MANUAL.find(x=>x.id===id); if(!o){ alert_('Could not find that reservation — refreshing.','warn'); refresh(); return; }
+  if(o.palletId){ alert_('That reservation is part of a pallet. Cancel the pallet first to edit it.','warn'); return; }
+  if(!EDITABLE.has(o.status)){ alert_('That bike is already in progress and can no longer be edited here.','warn'); return; }
+  $('res-modal-title').textContent='Edit reservation';
+  $('r-id').value=o.id; $('r-customer').value=o.customer||'Matt Cooke Components';
+  $('r-type').value=o.bikeType||'amax'; $('r-trans').value=o.transmission||'alfine';
+  $('r-color').value=o.color||'yellow'; $('r-rack').value=o.rack||'rack';
+  $('r-qty').value=Number(o.qty)||1; $('r-deadline').value=o.deadline||'';
+  $('r-sku').value=o.sku||''; $('r-notes').value=o.notes||'';
+  $('modal-res').classList.add('open');
+}
+function closeModal(id){ $(id).classList.remove('open'); }
+
+async function saveRes(){
+  const id=$('r-id').value;
+  const customer=$('r-customer').value.trim()||'Matt Cooke Components';
+  const bikeType=$('r-type').value, transmission=$('r-trans').value, color=$('r-color').value, rack=$('r-rack').value;
+  const qty=Math.max(1, parseInt($('r-qty').value)||1);
+  const deadline=$('r-deadline').value||null;
+  const notes=$('r-notes').value.trim();
+  const sku=buildSku();
+  const btn=$('r-save'); btn.disabled=true; btn.innerHTML='<span class="spin"></span> Saving…';
+  try{
+    const arr = (await kvGet(MANUAL_KEY)) || [];
+    if(id){
+      const o=arr.find(x=>x.id===id);
+      if(!o) throw new Error('Reservation no longer exists (it may have changed in the planner).');
+      if(o.palletId) throw new Error('That reservation is part of a pallet.');
+      if(!EDITABLE.has(o.status)) throw new Error('That bike is already in progress.');
+      Object.assign(o,{customer,sku,color,transmission,bikeType,rack,qty,deadline,scheduledDate:deadline,notes});
+    } else {
+      arr.push({
+        id:'man_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
+        name:'MANUAL', lineId:null, customer, sku,
+        color, transmission, bikeType, rack, qty,
+        deadline, scheduledDate:deadline,
+        priority: arr.length+1, status:'queued',
+        poRef:null, serialEst:null, isUrgent:false, isLoui:false, isManual:true,
+        notes, source:'matt-page'
+      });
+    }
+    if(!await kvSet(MANUAL_KEY,arr)) throw new Error('Network error saving — please try again.');
+    MANUAL=arr; closeModal('modal-res'); renderRes();
+    alert_(id?'Reservation updated. The planner picks it up on its next refresh.':'Reservation added. It will appear in the MAX Planner on its next refresh.','ok');
+  }catch(e){ alert_(e.message,'err'); }
+  finally{ btn.disabled=false; btn.textContent='Save'; }
+}
+
+async function delRes(id){
+  const o=MANUAL.find(x=>x.id===id);
+  if(o && o.palletId){ alert_('That reservation is part of a pallet. Cancel the pallet first.','warn'); return; }
+  if(o && !EDITABLE.has(o.status)){ alert_('That bike is already in progress and cannot be deleted here.','warn'); return; }
+  if(!confirm('Delete this reservation?\n\n'+((o&&o.sku)||''))) return;
+  try{
+    let arr=(await kvGet(MANUAL_KEY))||[];
+    const tgt=arr.find(x=>x.id===id);
+    if(tgt && tgt.palletId) throw new Error('That reservation is part of a pallet.');
+    if(tgt && !EDITABLE.has(tgt.status)) throw new Error('That bike is already in progress.');
+    arr=arr.filter(x=>x.id!==id);
+    if(!await kvSet(MANUAL_KEY,arr)) throw new Error('Network error — please try again.');
+    MANUAL=arr; renderRes();
+    alert_('Reservation deleted. It will be removed from the planner on its next refresh.','ok');
+  }catch(e){ alert_(e.message,'err'); }
+}
+
+/* ── PALLET BUILDING ── */
+function selectedBikeCount(){
+  let n=0; for(const id of SELECTED){ const o=MANUAL.find(x=>x.id===id); if(o) n+=Number(o.qty)||1; } return n;
+}
+function updateSelBar(){
+  const n=selectedBikeCount();
+  const c=$('sel-count'); c.textContent=`${n} / ${PALLET_SIZE} bikes`; c.classList.toggle('full', n===PALLET_SIZE);
+  $('sel-create').disabled = (n!==PALLET_SIZE);
+}
+function startPallet(){
+  const eligible=mineOnly(MANUAL).filter(o=>EDITABLE.has(o.status)&&!o.palletId);
+  if(!eligible.length){ alert_('No reservations available to put in a pallet (they must be queued and not already in a pallet).','warn'); return; }
+  SELECTING=true; SELECTED=new Set();
+  $('btn-pallet').style.display='none';
+  $('selbar').classList.add('show'); $('pallet-note').value='';
+  renderRes(); updateSelBar();
+}
+function cancelPalletMode(){
+  SELECTING=false; SELECTED=new Set();
+  $('btn-pallet').style.display=''; $('selbar').classList.remove('show');
+  renderRes();
+}
+function toggleSelect(id){
+  if(SELECTED.has(id)) SELECTED.delete(id); else {
+    // prevent exceeding 6 bikes
+    const o=MANUAL.find(x=>x.id===id); const add=o?(Number(o.qty)||1):1;
+    if(selectedBikeCount()+add>PALLET_SIZE){ alert_('That would exceed 6 bikes. A pallet holds exactly 6.','warn'); renderRes(); updateSelBar(); return; }
+    SELECTED.add(id);
+  }
+  renderRes(); updateSelBar();
+}
+async function createPallet(){
+  const ids=[...SELECTED]; if(!ids.length) return;
+  const chosen=ids.map(id=>MANUAL.find(x=>x.id===id)).filter(Boolean);
+  const total=chosen.reduce((s,o)=>s+(Number(o.qty)||1),0);
+  if(total!==PALLET_SIZE){ alert_(`A pallet must be exactly ${PALLET_SIZE} bikes (currently ${total}).`,'warn'); return; }
+  const note=$('pallet-note').value.trim();
+  const customer=(chosen[0] && chosen[0].customer) || 'Matt Cooke Components';
+  const items=[]; for(const o of chosen){ for(let i=0;i<(Number(o.qty)||1);i++) items.push({bikeType:o.bikeType,transmission:o.transmission,color:o.color,rack:o.rack,sku:o.sku,deadline:o.deadline||null}); }
+  const now=new Date();
+  const pallet={
+    id:'pal_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
+    label:'Pallet '+now.toLocaleDateString('en-GB'),
+    customer, createdAt:now.toISOString(), status:'requested',
+    reservationIds:ids.slice(), items, note, source:'matt-page'
+  };
+  const btn=$('sel-create'); btn.disabled=true; btn.innerHTML='<span class="spin"></span> Creating…';
+  try{
+    // 1) append pallet
+    const parr=(await kvGet(PALLET_KEY))||[]; parr.push(pallet);
+    if(!await kvSet(PALLET_KEY,parr)) throw new Error('Network error creating the pallet — please try again.');
+    PALLETS=parr;
+    // 2) tag the reservations so they can't be double-booked or edited
+    const marr=(await kvGet(MANUAL_KEY))||[];
+    const idset=new Set(ids);
+    marr.forEach(o=>{ if(idset.has(o.id)) o.palletId=pallet.id; });
+    await kvSet(MANUAL_KEY,marr); MANUAL=marr;
+    // 3) notify Massimiliano by e-mail
+    emailPallet(pallet);
+    cancelPalletMode(); renderPallets(); renderRes();
+    alert_('Pallet created. A pre-filled email to Massimiliano has opened — press send to notify him. He will raise the sales order.','ok');
+  }catch(e){ alert_(e.message,'err'); btn.disabled=false; btn.textContent='Create pallet'; }
+}
+function emailPallet(p){
+  const lines=[
+    'Hi Massimiliano,', '',
+    `A new ${PALLET_SIZE}-bike pallet is ready for ${p.customer}. Please raise the sales order in Odoo.`, '',
+    `Pallet: ${p.label}`,
+    `Created: ${fmtDate(p.createdAt)}`,
+  ];
+  if(p.note) lines.push(`Shipment note: ${p.note}`);
+  lines.push('', 'Bikes:');
+  p.items.forEach((it,i)=>{ lines.push(`${i+1}. ${bikeLabel(it)}${it.deadline?` (needed by ${fmtDate(it.deadline)})`:''}`); });
+  lines.push('', 'Once the sales order exists, these reservations retire automatically on the next planner sync.', '', '— Sent from the Matt Cooke reservations page.');
+  const subject=`New pallet for sales order — ${p.label} (${PALLET_SIZE} bikes)`;
+  const a=document.createElement('a');
+  a.href=`mailto:${encodeURIComponent(NOTIFY_EMAIL)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function renderPallets(){
+  const mine=(PALLETS||[]).filter(p=>/matt|cooke/i.test(String(p.customer||'')) || p.source==='matt-page')
+    .slice().sort((a,b)=>((a.status==='ordered')-(b.status==='ordered')) || String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  const pending=mine.filter(p=>p.status!=='ordered').length;
+  $('pal-count').textContent = mine.length?`(${pending} open)`:'';
+  if(!mine.length){ $('pal-list').innerHTML='<div class="empty">No pallets yet. Select 6 bikes with “📦 Build pallet”.</div>'; return; }
+  $('pal-list').innerHTML=mine.map(p=>{
+    const ordered=p.status==='ordered';
+    const bikes=(p.items||[]).map(it=>`<li>${esc(bikeLabel(it))}</li>`).join('');
+    const badge=ordered
+      ? `<span class="badge" style="color:#2e8c3c;background:rgba(46,140,60,.14)">Ordered${p.so&&p.so!=='(manual)'?' · '+esc(p.so):''}</span>`
+      : `<span class="badge" style="color:#1c5aa0;background:rgba(43,127,214,.12)">Requested</span>`;
+    return `<div class="pcard">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+        <div><b>${esc(p.label||'Pallet')}</b> <span class="muted" style="font-size:12px">${esc(p.customer||'')} · ${(p.items||[]).length} bikes · ${fmtDate(p.createdAt)}</span></div>
+        <div style="display:flex;gap:8px;align-items:center">${badge}${!ordered?`<button class="btn danger sm" onclick="cancelPallet('${esc(p.id)}')">Cancel</button>`:''}</div>
+      </div>
+      <ul>${bikes}</ul>
+      ${p.note?`<div class="muted" style="font-size:12px;margin-top:6px">📝 ${esc(p.note)}</div>`:''}
+    </div>`;
+  }).join('');
+}
+async function cancelPallet(id){
+  const p=PALLETS.find(x=>x.id===id);
+  if(p && p.status==='ordered'){ alert_('That pallet is already ordered and cannot be cancelled here.','warn'); return; }
+  if(!confirm('Cancel this pallet? The 6 reservations go back to your list (they are not deleted).')) return;
+  try{
+    let parr=(await kvGet(PALLET_KEY))||[];
+    const tgt=parr.find(x=>x.id===id);
+    if(tgt && tgt.status==='ordered') throw new Error('That pallet is already ordered.');
+    parr=parr.filter(x=>x.id!==id);
+    if(!await kvSet(PALLET_KEY,parr)) throw new Error('Network error — please try again.');
+    PALLETS=parr;
+    // un-tag reservations
+    const marr=(await kvGet(MANUAL_KEY))||[];
+    marr.forEach(o=>{ if(o.palletId===id) delete o.palletId; });
+    await kvSet(MANUAL_KEY,marr); MANUAL=marr;
+    renderPallets(); renderRes();
+    alert_('Pallet cancelled. Its reservations are available again.','ok');
+  }catch(e){ alert_(e.message,'err'); }
+}
+
+/* ── STOCK MIRROR (read-only, full tab) ── */
+let STK_TAB='summary';
+const STK_FAMILIES=[
+  {key:'emax_alfine',label:'E-MAX Alfine'},
+  {key:'emax_derailleur',label:'E-MAX Derailleur'},
+  {key:'amax_alfine',label:'A-MAX Alfine'},
+  {key:'amax_derailleur',label:'A-MAX Derailleur'}
+];
+const STK_RACKS=['rack','no rack'];
+const STK_COLORS=['yellow','black','red','custom'];
+function availList(){ return (MIRROR.stock||[]).filter(s=>!s.reserved && !s.inTransit); }
+function transitList(){ return (MIRROR.stock||[]).filter(s=>s.inTransit && !s.reserved); }
+function stkTab(t){ STK_TAB=t; document.querySelectorAll('#stk-tabs .subtab').forEach(b=>b.classList.toggle('active', b.getAttribute('data-stk')===t)); renderStockContent(); }
+function stockMatrix(items){
+  const fams=STK_FAMILIES.map(f=>({...f,total:items.filter(s=>s.bikeType+'_'+s.transmission===f.key).length})).filter(f=>f.total>0);
+  if(!fams.length) return '<div class="empty">No bikes available right now.</div>';
+  return fams.map(f=>{
+    const rows=STK_RACKS.map(rack=>{
+      const cells=STK_COLORS.map(col=>{
+        const n=items.filter(s=>s.bikeType+'_'+s.transmission===f.key && s.rack===rack && s.color===col).length;
+        return `<td class="${n>0?'has':'zero'}">${n>0?n:'—'}</td>`;
+      }).join('');
+      return `<tr><td>${rack==='rack'?'With rack':'No rack'}</td>${cells}</tr>`;
+    }).join('');
+    return `<div class="mtx">
+      <div class="fam">${esc(f.label)} <span>· ${f.total} bike${f.total!==1?'s':''}</span></div>
+      <table><thead><tr><th></th>${STK_COLORS.map(c=>`<th>${colorDot(c)}${esc((COLOR_LABEL[c]||c).split(' ')[0])}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+  }).join('');
+}
+function stockGroupedTable(items,withArrival){
+  if(!items.length) return '<div class="empty">None right now.</div>';
+  const groups={};
+  for(const s of items){ const k=`${s.bikeType}|${s.transmission}|${s.color}|${s.rack}`; (groups[k]=groups[k]||[]).push(s); }
+  const rows=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([k,list])=>{
+    const [bt,tr,col,rk]=k.split('|');
+    const serials=list.map(s=>esc(s.serial)).filter(Boolean).slice(0,8).join(', ');
+    const more=list.length>8?` +${list.length-8} more`:'';
+    const arr=withArrival?`<td>${fmtDate([...new Set(list.map(s=>s.expectedArrival).filter(Boolean))].sort()[0])}</td>`:'';
+    return `<tr>
+      <td>${colorDot(col)}${esc(COLOR_LABEL[col]||col||'')}</td>
+      <td>${esc(TYPE_LABEL[bt]||bt||'')}</td>
+      <td>${esc(TRANS_LABEL[tr]||tr||'')}</td>
+      <td>${rk==='no rack'?'no rack':'with rack'}</td>
+      ${arr}
+      <td class="muted mono" style="font-size:11.5px">${serials}${more}</td>
+      <td class="num">${list.length}</td>
+    </tr>`;
+  }).join('');
+  return `<table class="stk"><thead><tr><th>Colour</th><th>Type</th><th>Transmission</th><th>Rack</th>${withArrival?'<th>Arrives</th>':''}<th>Serials</th><th class="num">Qty</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function renderStock(){
+  const all=(MIRROR.stock||[]);
+  const avail=availList(), transit=transitList();
+  const reserved=all.filter(s=>s.reserved).length;
+  $('stk-count').textContent = `(${avail.length} available)`;
+  const nextArr=[...new Set(transit.map(s=>s.expectedArrival).filter(Boolean))].sort()[0];
+  $('stk-kpis').innerHTML=`
+    <div class="kpi"><div class="v" style="color:var(--green)">${avail.length}</div><div class="l">Available now</div></div>
+    <div class="kpi"><div class="v" style="color:var(--blue)">${transit.length}</div><div class="l">Arriving soon${nextArr?` · next ${fmtDate(nextArr)}`:''}</div></div>
+    <div class="kpi"><div class="v">${reserved}</div><div class="l">Reserved to orders</div></div>`;
+  renderStockContent();
+}
+function renderStockContent(){
+  const el=$('stk-content'); if(!el) return;
+  const all=(MIRROR.stock||[]);
+  if(!all.length){ el.innerHTML='<div class="empty">No stock snapshot yet. Ask Ahooga to run a Sync in the MAX Planner.</div>'; return; }
+  if(STK_TAB==='summary'){
+    el.innerHTML=`<div class="note" style="margin-top:0">Bikes available for immediate delivery, by model · rack · colour.</div>`+stockMatrix(availList());
+  } else if(STK_TAB==='available'){
+    el.innerHTML=stockGroupedTable(availList(),false);
+  } else {
+    el.innerHTML=stockGroupedTable(transitList(),true);
+  }
+}
+
+/* boot */
+initGate();
+</script>
+</body>
+</html>
