@@ -230,7 +230,10 @@ const STATUS = {
   shipped:      ['Shipped',             '#555',   'rgba(0,0,0,.08)'],
   hold:         ['On hold',             '#c01650','rgba(234,29,94,.1)']
 };
-const EDITABLE = new Set(['queued','hold']);
+const EDITABLE = new Set(['queued','hold']);                 // can edit/delete specs
+// A reservation can go on a pallet as long as it isn't shipped and isn't already on one.
+// Matched-to-stock bikes ARE the ones you want to ship, so they must be selectable.
+function canPallet(o){ return !!o && !o.palletId && o.status!=='shipped'; }
 
 let MANUAL = [], PALLETS = [], MIRROR = {stock:[]};
 let SELECTING = false, SELECTED = new Set();
@@ -331,7 +334,7 @@ function renderRes(){
   $('res-list').innerHTML = mine.map(o=>{
     const st=STATUS[o.status]||['—','#555','rgba(0,0,0,.08)'];
     const editable=EDITABLE.has(o.status) && !o.palletId;
-    const selectable=SELECTING && EDITABLE.has(o.status) && !o.palletId;
+    const selectable=SELECTING && canPallet(o);
     const checked=SELECTED.has(o.id)?'checked':'';
     const id=esc(o.id);
     return `<div class="card${SELECTED.has(o.id)?' sel':''}${o.palletId?' inpallet':''}"><div class="res">
@@ -354,7 +357,7 @@ function renderRes(){
           :editable?`<div style="display:flex;gap:6px;margin-top:4px">
             <button class="btn ghost sm" onclick="openEdit('${id}')">Edit</button>
             <button class="btn danger sm" onclick="delRes('${id}')">Delete</button>
-          </div>`:`<span class="muted" style="font-size:11px">locked (in progress)</span>`}
+          </div>`:`<span class="muted" style="font-size:11px">specs locked</span>`}
       </div>
     </div></div>`;
   }).join('');
@@ -449,7 +452,7 @@ function updateSelBar(){
   $('sel-create').disabled = (n!==PALLET_SIZE);
 }
 function startPallet(){
-  const eligible=mineOnly(MANUAL).filter(o=>EDITABLE.has(o.status)&&!o.palletId);
+  const eligible=mineOnly(MANUAL).filter(canPallet);
   if(!eligible.length){ alert_('No reservations available to put in a pallet (they must be queued and not already in a pallet).','warn'); return; }
   SELECTING=true; SELECTED=new Set();
   $('btn-pallet').style.display='none';
@@ -477,7 +480,7 @@ async function createPallet(){
   if(total!==PALLET_SIZE){ alert_(`A pallet must be exactly ${PALLET_SIZE} bikes (currently ${total}).`,'warn'); return; }
   const note=$('pallet-note').value.trim();
   const customer=(chosen[0] && chosen[0].customer) || 'Matt Cooke Components';
-  const items=[]; for(const o of chosen){ for(let i=0;i<(Number(o.qty)||1);i++) items.push({bikeType:o.bikeType,transmission:o.transmission,color:o.color,rack:o.rack,sku:o.sku,deadline:o.deadline||null}); }
+  const items=[]; for(const o of chosen){ for(let i=0;i<(Number(o.qty)||1);i++) items.push({bikeType:o.bikeType,transmission:o.transmission,color:o.color,rack:o.rack,sku:o.sku,deadline:o.deadline||null,serial:o.serialEst||null}); }
   const now=new Date();
   const pallet={
     id:'pal_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
@@ -511,7 +514,7 @@ function emailPallet(p){
   ];
   if(p.note) lines.push(`Shipment note: ${p.note}`);
   lines.push('', 'Bikes:');
-  p.items.forEach((it,i)=>{ lines.push(`${i+1}. ${bikeLabel(it)}${it.deadline?` (needed by ${fmtDate(it.deadline)})`:''}`); });
+  p.items.forEach((it,i)=>{ lines.push(`${i+1}. ${bikeLabel(it)}${it.serial?` [serial ${it.serial}]`:''}${it.deadline?` (needed by ${fmtDate(it.deadline)})`:''}`); });
   lines.push('', 'Once the sales order exists, these reservations retire automatically on the next planner sync.', '', '— Sent from the Matt Cooke reservations page.');
   const subject=`New pallet for sales order — ${p.label} (${PALLET_SIZE} bikes)`;
   const a=document.createElement('a');
@@ -527,7 +530,7 @@ function renderPallets(){
   if(!mine.length){ $('pal-list').innerHTML='<div class="empty">No pallets yet. Select 6 bikes with “📦 Build pallet”.</div>'; return; }
   $('pal-list').innerHTML=mine.map(p=>{
     const ordered=p.status==='ordered';
-    const bikes=(p.items||[]).map(it=>`<li>${esc(bikeLabel(it))}</li>`).join('');
+    const bikes=(p.items||[]).map(it=>`<li>${esc(bikeLabel(it))}${it.serial?` <span class="mono muted">· ${esc(it.serial)}</span>`:''}</li>`).join('');
     const badge=ordered
       ? `<span class="badge" style="color:#2e8c3c;background:rgba(46,140,60,.14)">Ordered${p.so&&p.so!=='(manual)'?' · '+esc(p.so):''}</span>`
       : `<span class="badge" style="color:#1c5aa0;background:rgba(43,127,214,.12)">Requested</span>`;
